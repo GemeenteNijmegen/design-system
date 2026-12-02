@@ -380,6 +380,9 @@ const comparePackage = (pkg, published, workDir, ownVersions) => {
   return { added, removed, changed, notes, diff };
 };
 
+// Escape a message for a workflow command, so a value from a package.json cannot start a command of its own.
+const escapeWorkflowData = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+
 const fence = (text) => {
   const longest = Math.max(2, ...(text.match(/`+/g) || []).map((ticks) => ticks.length));
   const ticks = '`'.repeat(longest + 1);
@@ -505,6 +508,12 @@ const main = () => {
       status = 'not published yet';
     }
     process.stdout.write(`${result.name}: ${status}\n`);
+  });
+  // Workflow commands: GitHub Actions shows these as warning annotations on the run and the pull request, without
+  // failing the job. Elsewhere they are plain output lines.
+  differing.forEach((result) => {
+    const reason = result.published ? 'differs from the version on npm' : 'is not published on npm';
+    process.stdout.write(`::warning title=Build diff::${escapeWorkflowData(`${result.name} ${reason}`)}\n`);
   });
   process.stdout.write(`Report: ${path.join(reportDir, 'report.md')}\n`);
   if (options.strict && differing.length > 0) {
