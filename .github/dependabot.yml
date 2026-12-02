@@ -96,5 +96,9 @@ updates:
         update-types:
           - "patch"
           - "minor"
+    ignore:
+      # lerna-lite 5 requires Node.js 22.17 or later; install and build still run on Node.js 20.
+      - dependency-name: "@lerna-lite/*"
+        update-types: ["version-update:semver-major"]
     versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 20
