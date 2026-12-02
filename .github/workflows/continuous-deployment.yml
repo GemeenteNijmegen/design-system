@@ -210,7 +210,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read # the release commit is pushed with GH_TOKEN, not the workflow token
-    # Never cancel a release halfway; queue the next one instead.
+    # Never cancel a running release. Only the latest waiting run is kept.
     concurrency:
       group: publish-npm
       cancel-in-progress: false
