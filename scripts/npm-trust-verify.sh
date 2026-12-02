@@ -8,7 +8,9 @@
 #   (`_npmUser.trustedPublisher` in the registry metadata), and
 # - the version has a SLSA provenance attestation (`dist.attestations`).
 # Then it installs all packages in a new, empty directory and runs
-# `npm audit signatures` there.
+# `npm audit signatures` there. A package without that version on npm is
+# reported, the other packages are still checked, and the signature check is
+# skipped.
 #
 # Only the public registry is read; no npm login is needed.
 #
@@ -34,32 +36,55 @@ PACKAGES="
 @gemeentenijmegen/web-components
 "
 
+# A version is digits first, then only characters that can appear in a semver
+# version. This also guards the value that comes back from the registry.
+is_version() {
+  case "$1" in
+    "" | [!0-9]* | *[!0-9A-Za-z.+-]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
 version="${1-}"
-case "$version" in
-  "") ;;
-  [!0-9]* | *[!0-9A-Za-z.+-]*)
-    echo "Usage: $0 [version]" >&2
-    exit 2
-    ;;
-esac
+if [ -n "$version" ] && ! is_version "$version"; then
+  echo "Usage: $0 [version]" >&2
+  exit 2
+fi
 
 failed=""
 specs=""
+missing=false
 for package in $PACKAGES; do
+  echo
   if [ -n "$version" ]; then
-    spec="$package@$version"
+    spec_version="$version"
   else
-    latest=$(npm view "$package" dist-tags.latest --registry "$REGISTRY")
-    spec="$package@$latest"
+    spec_version=$(npm view "$package" dist-tags.latest --registry "$REGISTRY" 2> /dev/null || true)
+    if ! is_version "$spec_version"; then
+      echo "== $package"
+      echo "latest version: NOT FOUND"
+      failed="$failed $package"
+      missing=true
+      continue
+    fi
+  fi
+  spec="$package@$spec_version"
+  echo "== $spec"
+
+  # npm view fails with E404 when the version does not exist.
+  published=$(npm view "$spec" version --registry "$REGISTRY" 2> /dev/null || true)
+  if [ "$published" != "$spec_version" ]; then
+    echo "version: NOT PUBLISHED"
+    failed="$failed $spec"
+    missing=true
+    continue
   fi
   specs="$specs $spec"
 
-  echo
-  echo "== $spec"
   npm view "$spec" _npmUser.trustedPublisher dist.attestations --json --registry "$REGISTRY"
 
-  publisher=$(npm view "$spec" _npmUser.trustedPublisher.id --registry "$REGISTRY")
-  provenance=$(npm view "$spec" dist.attestations.provenance.predicateType --registry "$REGISTRY")
+  publisher=$(npm view "$spec" _npmUser.trustedPublisher.id --registry "$REGISTRY" || true)
+  provenance=$(npm view "$spec" dist.attestations.provenance.predicateType --registry "$REGISTRY" || true)
 
   ok=true
   if [ "$publisher" = "github" ]; then
@@ -79,19 +104,23 @@ for package in $PACKAGES; do
   fi
 done
 
-# A new, empty directory, so no project .npmrc or lockfile takes part.
-workdir=$(mktemp -d)
-trap 'rm -rf "$workdir"' EXIT INT TERM
 echo
-echo "== npm audit signatures in $workdir"
-(
-  cd "$workdir"
-  npm init --yes > /dev/null
-  # Word splitting of $specs is intended: one argument per package.
-  # shellcheck disable=SC2086
-  npm install --ignore-scripts --no-audit --no-fund --registry "$REGISTRY" $specs
-  npm audit signatures --registry "$REGISTRY"
-) || failed="$failed npm-audit-signatures"
+if [ "$missing" = true ]; then
+  echo "== npm audit signatures: skipped, not every package has this version on npm"
+else
+  # A new, empty directory, so no project .npmrc or lockfile takes part.
+  workdir=$(mktemp -d)
+  trap 'rm -rf "$workdir"' EXIT INT TERM
+  echo "== npm audit signatures in $workdir"
+  (
+    cd "$workdir"
+    npm init --yes > /dev/null
+    # Word splitting of $specs is intended: one argument per package.
+    # shellcheck disable=SC2086
+    npm install --ignore-scripts --no-audit --no-fund --registry "$REGISTRY" $specs
+    npm audit signatures --registry "$REGISTRY"
+  ) || failed="$failed npm-audit-signatures"
+fi
 
 echo
 if [ -n "$failed" ]; then
