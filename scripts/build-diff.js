@@ -10,7 +10,9 @@
  *
  *   node scripts/build-diff.js [--out <dir>] [--strict]
  *
- *   --out <dir>  Working directory for tarballs and the report (default: tmp/build-diff).
+ *   --out <dir>  Working directory for tarballs and the report (default: tmp/build-diff). Only the subdirectories
+ *                that this script creates are removed before a run; the checkout, its parents and the home
+ *                directory are refused.
  *   --strict     Exit with status 1 when any package differs or is not published on npm.
  *
  * Normalisation (applied to both sides, and listed in the report whenever it changed something):
@@ -35,8 +37,11 @@
  */
 const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
+// The only entries below --out that a run creates, and so the only ones it removes again.
+const OWN_SUBDIRECTORIES = ['tarballs', 'registry', 'local', 'report', 'reflowed', 'extract-registry', 'extract-local'];
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 const WORKSPACE_PLACEHOLDER = '<version of this workspace package>';
 const RELEASE_HEADING = /^#{1,3} \[?v?\d+\.\d+\.\d+/;
@@ -403,11 +408,25 @@ const renderReport = (results, { summary }) => {
   return `${lines.join('\n')}\n`;
 };
 
+// True when `dir` is `other` or one of its parents.
+const containsOrEquals = (dir, other) => {
+  const relative = path.relative(dir, other);
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+};
+
+const prepareWorkDir = (workDir, root) => {
+  const refused = [root, os.homedir()].find((protectedDir) => containsOrEquals(workDir, path.resolve(protectedDir)));
+  if (refused) {
+    throw new Error(`Refusing --out ${workDir}: it is ${refused} or one of its parents`);
+  }
+  OWN_SUBDIRECTORIES.forEach((name) => fs.rmSync(path.join(workDir, name), { recursive: true, force: true }));
+};
+
 const main = () => {
   const options = parseArgs(process.argv.slice(2));
   const root = process.cwd();
   const workDir = path.resolve(options.out);
-  fs.rmSync(workDir, { recursive: true, force: true });
+  prepareWorkDir(workDir, root);
   const reportDir = path.join(workDir, 'report');
   fs.mkdirSync(reportDir, { recursive: true });
   fs.mkdirSync(path.join(workDir, 'registry'), { recursive: true });
