@@ -112,10 +112,26 @@ const packPublished = (name, destination) => {
   return { tarball: singleTarball(destination), version: info.version };
 };
 
+// Tarballs should only hold regular files and directories. Anything else (a symlink in particular) would make the
+// later reads and writes follow it out of the work directory, so stop before touching the extracted tree.
+const assertPlainTree = (dir, tarball) => {
+  const stat = fs.lstatSync(dir);
+  if (stat.isDirectory()) {
+    fs.readdirSync(dir).forEach((name) => assertPlainTree(path.join(dir, name), tarball));
+  } else if (!stat.isFile()) {
+    throw new Error(`${tarball} contains ${dir}, which is not a regular file or directory`);
+  }
+};
+
 const extract = (tarball, destination) => {
   fs.mkdirSync(destination, { recursive: true });
   run('tar', ['-xzf', path.resolve(tarball), '-C', path.resolve(destination)]);
-  return path.join(destination, 'package');
+  const packageDir = path.join(destination, 'package');
+  if (!fs.lstatSync(packageDir).isDirectory()) {
+    throw new Error(`${tarball} does not contain a package directory`);
+  }
+  assertPlainTree(packageDir, tarball);
+  return packageDir;
 };
 
 const listFiles = (dir, prefix = '') =>
@@ -123,7 +139,13 @@ const listFiles = (dir, prefix = '') =>
     .readdirSync(path.join(dir, prefix), { withFileTypes: true })
     .flatMap((entry) => {
       const relative = path.posix.join(prefix, entry.name);
-      return entry.isDirectory() ? listFiles(dir, relative) : [relative];
+      if (entry.isDirectory()) {
+        return listFiles(dir, relative);
+      }
+      if (!entry.isFile()) {
+        throw new Error(`${path.join(dir, relative)} is not a regular file or directory`);
+      }
+      return [relative];
     })
     .sort();
 
