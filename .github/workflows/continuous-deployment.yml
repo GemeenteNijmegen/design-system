@@ -244,8 +244,9 @@ jobs:
 
       # The build output of the public packages. Everything else that
       # publish-npm packs comes from the repository itself. A new public
-      # package needs its dist folder here, and its name in
-      # scripts/npm-trust-setup.sh and scripts/npm-trust-verify.sh.
+      # package needs its dist folder here and in the copy step of
+      # publish-npm, and its name in scripts/npm-trust-setup.sh and
+      # scripts/npm-trust-verify.sh.
       - name: "Retain build artifact: release packages"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -299,17 +300,47 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      # The artifact comes from a job that runs dependency code, so it is
+      # unpacked outside the checkout. Only the dist folders of the public
+      # packages are copied in; any other file in the artifact is ignored.
       - name: "Restore build artifact: release packages"
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-packages
-          path: .
+          path: ${{ runner.temp }}/release-packages
+
+      - name: "Copy the build output into the checkout"
+        run: |
+          artifact="${RUNNER_TEMP}/release-packages"
+          if [ -n "$(find "$artifact" -type l -print -quit)" ]; then
+            echo "::error::The release artifact contains a symbolic link"
+            exit 1
+          fi
+          for dir in \
+            packages/components-css/dist \
+            packages/components-semantic-html/dist \
+            packages/layout-css/dist \
+            packages/web-components/dist \
+            proprietary/design-tokens/dist \
+            proprietary/design-tokens-dark/dist \
+            proprietary/font/dist; do
+            if [ ! -d "$artifact/$dir" ]; then
+              echo "::error::The release artifact has no $dir"
+              exit 1
+            fi
+            if [ -e "$dir" ]; then
+              echo "::error::$dir already exists in the checkout"
+              exit 1
+            fi
+            cp -R "$artifact/$dir" "$dir"
+          done
 
       # Nothing is built in this job, so no lifecycle scripts run here: not
-      # during install, and not during versioning or publishing either.
+      # during install, and not during versioning or publishing either. A
+      # pnpmfile is not loaded either.
       - name: "Continuous Deployment: install"
         run: |
-          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
 
       - name: "Continuous Deployment: publish to GitHub repository"
         env:
