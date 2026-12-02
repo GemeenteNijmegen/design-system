@@ -10,8 +10,14 @@ updates:
       interval: "monthly"
       time: "09:00"
       timezone: "Europe/Amsterdam"
-    reviewers:
-      - "nl-design-system/kernteam-dependabot"
+    # Only propose releases that have been public for a week.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -19,7 +25,76 @@ updates:
       interval: "monthly"
       time: "09:00"
       timezone: "Europe/Amsterdam"
+    # Only propose releases that have been public for a week.
+    cooldown:
+      default-days: 7
+    groups:
+      nl-design-system:
+        applies-to: "version-updates"
+        patterns:
+          - "@nl-design-system/*"
+          - "@nl-design-system-candidate/*"
+          - "@nl-design-system-community/*"
+          - "@nl-design-system-unstable/*"
+          - "@utrecht/*"
+      storybook:
+        applies-to: "version-updates"
+        patterns:
+          - "@storybook/*"
+          - "storybook"
+      stencil:
+        applies-to: "version-updates"
+        patterns:
+          - "@stencil/*"
+      lerna-lite:
+        applies-to: "version-updates"
+        patterns:
+          - "@lerna-lite/*"
+      react:
+        applies-to: "version-updates"
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      build-toolchain:
+        applies-to: "version-updates"
+        patterns:
+          - "@babel/*"
+          - "@rollup/*"
+          - "@vitejs/*"
+          - "postcss"
+          - "postcss-*"
+          - "rollup"
+          - "rollup-plugin-*"
+          - "sass"
+          - "sass-loader"
+          - "style-dictionary"
+          - "vite"
+          - "vite-plugin-*"
+      test-toolchain:
+        applies-to: "version-updates"
+        patterns:
+          - "@testing-library/*"
+          - "jest"
+          - "jest-*"
+      lint-toolchain:
+        applies-to: "version-updates"
+        patterns:
+          - "@typescript-eslint/*"
+          - "eslint"
+          - "eslint-*"
+          - "husky"
+          - "lint-staged"
+          - "markdownlint-cli"
+          - "npm-package-json-lint"
+          - "prettier"
+          - "stylelint"
+          - "stylelint-*"
+      patch-and-minor-updates:
+        applies-to: "version-updates"
+        update-types:
+          - "patch"
+          - "minor"
     versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 20
-    reviewers:
-      - "nl-design-system/kernteam-dependabot"
