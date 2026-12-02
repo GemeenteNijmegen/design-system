@@ -7,6 +7,10 @@
  * `npm pack <name>@latest`. Only the public registry is read, so no npm token is needed. The registry is passed on
  * the command line, so a registry setting in an .npmrc cannot change what the build is compared with.
  *
+ * Because the local side is packed with `pnpm pack` and not with the publish tooling, a change in what the publish
+ * tooling itself packs only shows up after a release: run this on main right after a release to compare what was
+ * actually published with a fresh build.
+ *
  * Usage (after `pnpm install` and `pnpm run build`):
  *
  *   node scripts/build-diff.js [--out <dir>] [--strict]

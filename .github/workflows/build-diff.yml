@@ -2,6 +2,10 @@ name: Build diff
 
 # Packs every public package from this build and compares it with the version that is published on npm. Only the
 # public registry is read, so this workflow needs no npm token. See scripts/build-diff.js for what is normalised.
+#
+# The local side is always packed with `pnpm pack`, so a change in the publish tooling itself only shows up after a
+# release. A run on a pull request uses the workflow and script from that pull request; a manual run on main is the
+# reference.
 
 on:
   pull_request:
