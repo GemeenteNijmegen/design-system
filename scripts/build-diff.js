@@ -17,8 +17,10 @@
  *
  * 1. package.json: the `version` field is removed, and so is `gitHead`, which the publish step adds to the published
  *    manifest and which always points at the release commit.
- * 2. package.json: the file is parsed and written back with object keys sorted and two-space indentation. `pnpm pack`
- *    and the publish step write the keys in a different order, which has no meaning for consumers.
+ * 2. package.json: the file is parsed and written back with two-space indentation, with the top-level keys and the
+ *    keys inside the dependency fields sorted. `pnpm pack` and the publish step write those keys in a different
+ *    order, which has no meaning for consumers. Nested objects such as `exports` or `repository` keep their order,
+ *    because there the order can matter (the first matching export condition wins).
  * 3. package.json: a dependency on another package of this workspace is replaced by a placeholder when, on both
  *    sides, it points exactly at the version of that package on the same side (the local version, or the version
  *    on npm). Such a range only moves along with a release; any other change to it is still reported.
@@ -153,18 +155,22 @@ const restoreOneSidedPlaceholders = (left, right, leftOriginal, rightOriginal) =
   });
 };
 
-const sortKeys = (value) => {
-  if (Array.isArray(value)) {
-    return value.map(sortKeys);
-  }
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.keys(value)
-        .sort()
-        .map((key) => [key, sortKeys(value[key])]),
-    );
-  }
-  return value;
+const sortObject = (object) =>
+  Object.fromEntries(
+    Object.keys(object)
+      .sort()
+      .map((key) => [key, object[key]]),
+  );
+
+// Sort only the top-level keys and the keys inside the dependency fields; leave every other nested object as is.
+const sortManifestKeys = (manifest) => {
+  const sorted = sortObject(manifest);
+  DEPENDENCY_FIELDS.forEach((field) => {
+    if (sorted[field] && typeof sorted[field] === 'object' && !Array.isArray(sorted[field])) {
+      sorted[field] = sortObject(sorted[field]);
+    }
+  });
+  return sorted;
 };
 
 // Returns the number of replaced timestamps.
@@ -282,8 +288,8 @@ const comparePackage = (pkg, published, workDir, ownVersions) => {
   const registryManifest = normalizeManifest(registryManifestFile, ownVersions.registry);
   const localManifest = normalizeManifest(localManifestFile, ownVersions.local);
   restoreOneSidedPlaceholders(registryManifest.manifest, localManifest.manifest, registryOriginal, localOriginal);
-  fs.writeFileSync(registryManifestFile, `${JSON.stringify(sortKeys(registryManifest.manifest), null, 2)}\n`);
-  fs.writeFileSync(localManifestFile, `${JSON.stringify(sortKeys(localManifest.manifest), null, 2)}\n`);
+  fs.writeFileSync(registryManifestFile, `${JSON.stringify(sortManifestKeys(registryManifest.manifest), null, 2)}\n`);
+  fs.writeFileSync(localManifestFile, `${JSON.stringify(sortManifestKeys(localManifest.manifest), null, 2)}\n`);
   if (registryManifest.version !== localManifest.version) {
     notes.push(
       `package.json \`version\` ignored: ${registryManifest.version} on npm, ${localManifest.version} locally`,
