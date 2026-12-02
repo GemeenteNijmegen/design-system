@@ -11,7 +11,7 @@
  *   node scripts/build-diff.js [--out <dir>] [--strict]
  *
  *   --out <dir>  Working directory for tarballs and the report (default: tmp/build-diff).
- *   --strict     Exit with status 1 when any package differs.
+ *   --strict     Exit with status 1 when any package differs or is not published on npm.
  *
  * Normalisation (applied to both sides, and listed in the report whenever it changed something):
  *
@@ -445,7 +445,7 @@ const main = () => {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, renderReport(results, { summary: true }));
   }
 
-  const differing = results.filter((result) => result.differs);
+  const differing = results.filter((result) => result.differs || !result.published);
   results.forEach((result) => {
     let status = result.differs ? 'DIFFERS' : 'identical';
     if (!result.published) {
