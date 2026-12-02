@@ -4,7 +4,8 @@
  * version that is currently published on npm (the `latest` dist-tag).
  *
  * The local tarball comes from `pnpm pack` (which also rewrites `workspace:` ranges), the published tarball from
- * `npm pack <name>@latest`. Only the public registry is read, so no npm token is needed.
+ * `npm pack <name>@latest`. Only the public registry is read, so no npm token is needed. The registry is passed on
+ * the command line, so a registry setting in an .npmrc cannot change what the build is compared with.
  *
  * Usage (after `pnpm install` and `pnpm run build`):
  *
@@ -42,6 +43,7 @@ const path = require('node:path');
 
 // The only entries below --out that a run creates, and so the only ones it removes again.
 const OWN_SUBDIRECTORIES = ['tarballs', 'registry', 'local', 'report', 'reflowed', 'extract-registry', 'extract-local'];
+const PUBLIC_REGISTRY = 'https://registry.npmjs.org/';
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 const WORKSPACE_PLACEHOLDER = '<version of this workspace package>';
 const RELEASE_HEADING = /^#{1,3} \[?v?\d+\.\d+\.\d+/;
@@ -99,7 +101,17 @@ const packPublished = (name, destination) => {
   fs.mkdirSync(destination, { recursive: true });
   const result = spawnSync(
     'npm',
-    ['pack', `${name}@latest`, '--json', '--ignore-scripts', '--pack-destination', path.resolve(destination)],
+    [
+      'pack',
+      `${name}@latest`,
+      '--json',
+      '--ignore-scripts',
+      `--registry=${PUBLIC_REGISTRY}`,
+      // A scoped registry setting would win over --registry, so override the scope as well.
+      ...(name.startsWith('@') ? [`--${name.split('/')[0]}:registry=${PUBLIC_REGISTRY}`] : []),
+      '--pack-destination',
+      path.resolve(destination),
+    ],
     { cwd: destination, encoding: 'utf8' },
   );
   if (result.status !== 0) {
