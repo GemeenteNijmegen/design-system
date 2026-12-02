@@ -354,9 +354,10 @@ jobs:
 
       # No npm token: lerna-lite exchanges the OIDC token of this job for a
       # short-lived npm token per package (trusted publishing), and signs a
-      # provenance statement for every package it publishes.
+      # provenance statement for every package it publishes. A failed exchange
+      # is only reported at the verbose log level, hence --loglevel verbose.
       - name: "Continuous Deployment: publish to npm"
         env:
           NPM_CONFIG_PROVENANCE: true
         run: |
-          pnpm run publish --ignore-scripts
+          pnpm run publish --ignore-scripts --loglevel verbose
