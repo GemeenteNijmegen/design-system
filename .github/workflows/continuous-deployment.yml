@@ -243,7 +243,9 @@ jobs:
           pnpm run --if-present build
 
       # The build output of the public packages. Everything else that
-      # publish-npm packs comes from the repository itself.
+      # publish-npm packs comes from the repository itself. A new public
+      # package needs its dist folder here, and its name in
+      # scripts/npm-trust-setup.sh and scripts/npm-trust-verify.sh.
       - name: "Retain build artifact: release packages"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
