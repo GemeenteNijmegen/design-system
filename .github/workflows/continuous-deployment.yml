@@ -184,6 +184,15 @@ jobs:
         run: |
           pnpm run --if-present build
 
+      # Install and build use the Node.js version from .nvmrc. The release
+      # steps below run on Node.js 24 to meet the requirements of npm trusted
+      # publishing (Node.js 22.14 or later).
+      - name: Set up Node.js 24 for the release steps
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
       - name: "Continuous Deployment: publish to GitHub repository"
         env:
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
