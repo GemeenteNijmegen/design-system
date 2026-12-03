@@ -55,14 +55,16 @@ export const FormFieldStory = ({
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="nijmegen-form-field-label">
-        {label}
-      </label>
-      {description && (
-        <div id={descriptionId} className="nijmegen-form-field-description">
-          {description}
-        </div>
-      )}
+      <div className="nijmegen-form-field-label-group">
+        <label htmlFor={id} className="nijmegen-form-field-label">
+          {label}
+        </label>
+        {description && (
+          <div id={descriptionId} className="nijmegen-form-field-description">
+            {description}
+          </div>
+        )}
+      </div>
       {showErrorMessage && (
         <div id={errorMessageId} className="nijmegen-form-field-error-message">
           {errorMessage}
