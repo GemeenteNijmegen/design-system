@@ -1,0 +1,232 @@
+/* stylelint-disable no-descending-specificity */
+
+@import "~@utrecht/focus-ring-css/src/mixin";
+
+.nijmegen-case-card {
+  background-color: var(--nijmegen-case-card-decoration-folder-background-color);
+  border-radius: var(--nijmegen-case-card-border-radius);
+  box-sizing: border-box;
+  color: var(--nijmegen-case-card-color);
+  display: flex;
+  flex-direction: column;
+  min-block-size: var(--nijmegen-case-card-min-block-size);
+  min-inline-size: min(var(--nijmegen-case-card-min-inline-size), 100%);
+  padding-block-start: 28px;
+  position: relative;
+
+  &::before {
+    background-color: var(--nijmegen-case-card-decoration-paper-background-color);
+    block-size: 24px;
+    border-start-end-radius: var(--nijmegen-case-card-border-radius);
+    content: "";
+    inline-size: 50%;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    position: absolute;
+  }
+
+  &__wrapper {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    justify-content: space-between;
+    padding-block: var(--nijmegen-case-card-padding-block);
+    padding-inline: var(--nijmegen-case-card-padding-inline);
+    perspective: 1800px;
+    row-gap: var(--nijmegen-case-card-row-gap);
+  }
+
+  &__background {
+    background-color: var(--nijmegen-case-card-background-color);
+    border-radius: var(--nijmegen-case-card-border-radius);
+    border-start-start-radius: 0;
+    inset: 0;
+    position: absolute;
+    transform-origin: 50% 100%;
+    z-index: -1;
+
+    &::before,
+    &::after {
+      background-color: inherit;
+      content: "";
+      inset-block-start: -20px;
+      position: absolute;
+    }
+
+    &::before {
+      block-size: 25px;
+      border-start-start-radius: var(--nijmegen-case-card-border-radius);
+      inline-size: 60%;
+      inset-inline-start: 0;
+    }
+
+    &::after {
+      block-size: 22px;
+      inline-size: 10%;
+      inset-inline-start: 55%;
+      transform: skewX(30deg);
+    }
+  }
+
+  &__title {
+    -webkit-box-orient: vertical;
+    color: var(--nijmegen-case-card-heading-color);
+    display: -webkit-box; /* stylelint-disable-line value-no-vendor-prefix */
+    font-family: var(--nijmegen-case-card-heading-font-family);
+    font-size: var(--nijmegen-case-card-heading-font-size);
+    font-weight: var(--nijmegen-case-card-heading-font-weight);
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: var(--nijmegen-case-card-heading-line-height);
+    margin-block: 0;
+    overflow: hidden;
+  }
+
+  &__subtitle {
+    -webkit-box-orient: vertical;
+    color: var(--nijmegen-case-card-description-color);
+    display: -webkit-box; /* stylelint-disable-line value-no-vendor-prefix */
+    font-family: var(--nijmegen-case-card-description-font-family);
+    font-size: var(--nijmegen-case-card-description-font-size);
+    font-weight: var(--nijmegen-case-card-description-font-weight);
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: var(--nijmegen-case-card-description-line-height);
+    margin-block: 0;
+    overflow: hidden;
+  }
+
+  &__footer {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+    justify-content: space-between;
+  }
+
+  &__context {
+    color: var(--nijmegen-case-card-metadata-color);
+    font-family: var(--nijmegen-case-card-metadata-font-family);
+    font-size: var(--nijmegen-case-card-metadata-font-size);
+    font-weight: var(--nijmegen-case-card-metadata-font-weight);
+    line-height: var(--nijmegen-case-card-metadata-line-height);
+  }
+
+  &__action {
+    color: var(--nijmegen-case-card-icon-color);
+    display: block;
+    margin-inline-start: auto;
+
+    &::before {
+      content: "";
+      inset: -28px 0 0;
+      position: absolute;
+    }
+
+    &:focus-visible {
+      box-shadow: none;
+      outline: none;
+    }
+  }
+
+  &__arrow {
+    block-size: var(--nijmegen-case-card-icon-size);
+    display: block;
+    inline-size: var(--nijmegen-case-card-icon-size);
+  }
+
+  &:hover,
+  &--hover,
+  &:has(:focus-visible),
+  &--focus-visible,
+  &:active,
+  &--active {
+    &::before {
+      inset-block-start: 12px;
+      transform: rotate(-2.45deg);
+      transform-origin: right;
+    }
+
+    .nijmegen-case-card__background {
+      transform: rotateX(-20deg);
+    }
+  }
+
+  &:hover,
+  &--hover {
+    background-color: var(--nijmegen-case-card-decoration-folder-hover-background-color);
+
+    .nijmegen-case-card__background {
+      background-color: var(--nijmegen-case-card-hover-background-color);
+    }
+  }
+
+  &:has(:focus-visible),
+  &--focus-visible {
+    @include utrecht-focus-ring;
+
+    background-color: var(--nijmegen-case-card-decoration-folder-focus-visible-background-color);
+
+    .nijmegen-case-card__background {
+      background-color: var(--nijmegen-case-card-focus-visible-background-color);
+    }
+
+    .nijmegen-case-card__title,
+    .nijmegen-case-card__subtitle,
+    .nijmegen-case-card__context,
+    .nijmegen-case-card__action {
+      color: var(--nijmegen-case-card-focus-visible-color);
+    }
+  }
+
+  &:active,
+  &--active {
+    background-color: var(--nijmegen-case-card-decoration-folder-active-background-color);
+
+    .nijmegen-case-card__background {
+      background-color: var(--nijmegen-case-card-active-background-color);
+    }
+  }
+
+  &--archived {
+    background-color: var(--nijmegen-case-card-archived-decoration-folder-background-color);
+    color: var(--nijmegen-case-card-archived-color);
+
+    .nijmegen-case-card__background {
+      background-color: var(--nijmegen-case-card-archived-background-color);
+    }
+
+    .nijmegen-case-card__title {
+      color: var(--nijmegen-case-card-archived-heading-color);
+    }
+
+    .nijmegen-case-card__subtitle {
+      color: var(--nijmegen-case-card-archived-description-color);
+    }
+
+    .nijmegen-case-card__context {
+      color: var(--nijmegen-case-card-archived-metadata-color);
+    }
+
+    &:hover,
+    &.nijmegen-case-card--hover,
+    &:has(:focus-visible),
+    &.nijmegen-case-card--focus-visible {
+      background-color: var(--nijmegen-case-card-archived-decoration-folder-hover-background-color);
+
+      .nijmegen-case-card__background {
+        background-color: var(--nijmegen-case-card-archived-hover-background-color);
+      }
+    }
+
+    &:active,
+    &.nijmegen-case-card--active {
+      background-color: var(--nijmegen-case-card-archived-decoration-folder-active-background-color);
+
+      .nijmegen-case-card__background {
+        background-color: var(--nijmegen-case-card-archived-active-background-color);
+      }
+    }
+  }
+}
+/* stylelint-enable no-descending-specificity */
