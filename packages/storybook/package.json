@@ -34,7 +34,7 @@
     "@gemeentenijmegen/web-components-react": "workspace:*",
     "@gemeentenijmegen/web-components-stencil": "workspace:*",
     "@gemeentenijmegen/semantic-html": "workspace:*",
-    "@mdx-js/react": "3.0.1",
+    "@mdx-js/react": "3.1.1",
     "@storybook/addon-a11y": "7.6.17",
     "@storybook/addon-actions": "7.6.17",
     "@storybook/addon-controls": "7.6.20",
@@ -83,13 +83,13 @@
     "vite": "5.1.5",
     "vite-plugin-html": "3.2.2",
     "vite-plugin-markdown": "2.2.0",
-    "webpack": "5.90.3"
+    "webpack": "5.113.0"
   },
   "dependencies": {
-    "@storybook/core": "8.3.4",
-    "@tabler/icons-react": "3.20.0",
-    "@tabler/icons-webfont": "3.30.0",
-    "clsx": "2.1.0",
+    "@storybook/core": "8.6.14",
+    "@tabler/icons-react": "3.54.0",
+    "@tabler/icons-webfont": "3.54.0",
+    "clsx": "2.1.1",
     "prop-types": "15.8.1"
   }
 }

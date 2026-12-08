@@ -22,7 +22,7 @@
     "clean": "rimraf dist"
   },
   "devDependencies": {
-    "bootstrap": "v5.3.3",
+    "bootstrap": "v5.3.9",
     "postcss-discard-duplicates": "7.0.1",
     "rollup": "4.12.1",
     "rollup-plugin-postcss": "4.0.2"
