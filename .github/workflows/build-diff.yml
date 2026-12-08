@@ -1,0 +1,59 @@
+name: Build diff
+
+# Packs every public package from this build and compares it with the version that is published on npm. Only the
+# public registry is read, so this workflow needs no npm token. See scripts/build-diff.js for what is normalised.
+#
+# The local side is always packed with `pnpm pack`, so a change in the publish tooling itself only shows up after a
+# release. A run on a pull request uses the workflow and script from that pull request; a manual run on main is the
+# reference.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: build-diff-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-diff:
+    name: Compare packages with npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm package manager
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 8.14
+
+      - name: Set up Node.js version
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Compare packed packages with npm
+        run: node scripts/build-diff.js --out tmp/build-diff
+
+      - name: Upload build diff report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-diff
+          path: tmp/build-diff/report/
+          if-no-files-found: ignore
+          retention-days: 7
