@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 0.1.34 (2026-12-08)
+
+**Note:** Version bump only for package @gemeentenijmegen/design-tokens
+
 ## 0.1.33 (2026-12-08)
 
 **Note:** Version bump only for package @gemeentenijmegen/design-tokens
