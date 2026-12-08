@@ -204,19 +204,83 @@ jobs:
           branch: gh-pages
           folder: packages/storybook/dist/
 
-  publish-npm:
+  # The release is built in a job without secrets. Install and build run
+  # lifecycle scripts of dependencies, and those should never run next to the
+  # credentials that push to main. Only the build output goes to publish-npm.
+  build-release:
+    name: Build release packages
     runs-on: ubuntu-latest
     needs: [lint, test]
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'GemeenteNijmegen/design-system' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm package manager
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 8.14
+
+      # No dependency cache: the published packages come from a clean install.
+      - name: Set up Node.js version
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: "Continuous Deployment: install"
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm ls --recursive
+
+      - name: "Continuous Deployment: build"
+        run: |
+          pnpm run --if-present build
+
+      # The build output of the public packages. Everything else that
+      # publish-npm packs comes from the repository itself. A new public
+      # package needs its dist folder here and in the copy step of
+      # publish-npm, and its name in scripts/npm-trust-setup.sh and
+      # scripts/npm-trust-verify.sh.
+      - name: "Retain build artifact: release packages"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-packages
+          path: |
+            packages/components-css/dist/
+            packages/components-semantic-html/dist/
+            packages/layout-css/dist/
+            packages/web-components/dist/
+            proprietary/design-tokens/dist/
+            proprietary/design-tokens-dark/dist/
+            proprietary/font/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-npm:
+    runs-on: ubuntu-latest
+    needs: build-release
+    if: github.repository == 'GemeenteNijmegen/design-system' && github.ref == 'refs/heads/main'
+    # npm trusts this workflow file and this environment. The environment only
+    # accepts deployments from main.
+    environment: publish
     permissions:
       contents: read # the release commit is pushed with GH_TOKEN, not the workflow token
+      id-token: write # npm trusted publishing and provenance
     # Never cancel a running release. Only the latest waiting run is kept.
     concurrency:
       group: publish-npm
       cancel-in-progress: false
 
     steps:
-      - name: Checkout release branch
+      # The persisted credentials are needed to push the release commit. This
+      # job uploads no artifacts, so they cannot leak that way.
+      - name: Checkout release branch # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GH_TOKEN }}
@@ -228,45 +292,72 @@ jobs:
         with:
           version: 8.14
 
-      - name: Set up Node.js version
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: "Continuous Deployment: install"
-        run: |
-          pnpm install
-          pnpm ls --recursive
-
-      - name: "Continuous Deployment: build"
-        run: |
-          pnpm run --if-present build
-
-      # Install and build use the Node.js version from .nvmrc. The release
-      # steps below run on Node.js 24 to meet the requirements of npm trusted
-      # publishing (Node.js 22.14 or later).
+      # The release steps run on Node.js 24 to meet the requirements of npm
+      # trusted publishing (Node.js 22.14 or later).
       - name: Set up Node.js 24 for the release steps
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           package-manager-cache: false
 
+      # The artifact comes from a job that runs dependency code, so it is
+      # unpacked outside the checkout. Only the dist folders of the public
+      # packages are copied in; any other file in the artifact is ignored.
+      - name: "Restore build artifact: release packages"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-packages
+          path: ${{ runner.temp }}/release-packages
+
+      - name: "Copy the build output into the checkout"
+        run: |
+          artifact="${RUNNER_TEMP}/release-packages"
+          if [ -n "$(find "$artifact" -type l -print -quit)" ]; then
+            echo "::error::The release artifact contains a symbolic link"
+            exit 1
+          fi
+          for dir in \
+            packages/components-css/dist \
+            packages/components-semantic-html/dist \
+            packages/layout-css/dist \
+            packages/web-components/dist \
+            proprietary/design-tokens/dist \
+            proprietary/design-tokens-dark/dist \
+            proprietary/font/dist; do
+            if [ ! -d "$artifact/$dir" ]; then
+              echo "::error::The release artifact has no $dir"
+              exit 1
+            fi
+            if [ -e "$dir" ]; then
+              echo "::error::$dir already exists in the checkout"
+              exit 1
+            fi
+            cp -R "$artifact/$dir" "$dir"
+          done
+
+      # Nothing is built in this job, so no lifecycle scripts run here: not
+      # during install, and not during versioning or publishing either. A
+      # pnpmfile is not loaded either.
+      - name: "Continuous Deployment: install"
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+
       - name: "Continuous Deployment: publish to GitHub repository"
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
           GIT_AUTHOR_EMAIL: ${{ secrets.GIT_AUTHOR_EMAIL }}
           GIT_AUTHOR_NAME: "NL Design System"
           GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
           GIT_COMMITTER_NAME: "NL Design System"
         run: |
           git push --set-upstream origin HEAD
-          pnpm run release
+          pnpm run release --ignore-scripts
 
+      # No npm token: lerna-lite exchanges the OIDC token of this job for a
+      # short-lived npm token per package (trusted publishing), and signs a
+      # provenance statement for every package it publishes. A failed exchange
+      # is only reported at the verbose log level, hence --loglevel verbose.
       - name: "Continuous Deployment: publish to npm"
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
         run: |
-          pnpm config set "//registry.npmjs.org/:_authToken" "${NPM_TOKEN}"
-          pnpm run publish
-          pnpm config delete "//registry.npmjs.org/:_authToken"
+          pnpm run publish --ignore-scripts --loglevel verbose
