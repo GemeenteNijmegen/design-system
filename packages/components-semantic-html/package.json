@@ -44,7 +44,7 @@
     "@utrecht/link-css": "1.6.0",
     "@utrecht/paragraph-css": "2.3.0",
     "postcss-discard-duplicates": "7.0.1",
-    "rollup": "4.12.1",
+    "rollup": "4.69.2",
     "rollup-plugin-postcss": "4.0.2"
   }
 }
