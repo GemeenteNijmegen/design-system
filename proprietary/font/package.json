@@ -26,11 +26,11 @@
     "url": "git@github.com:GemeenteNijmegen/design-system.git"
   },
   "dependencies": {
-    "@fontsource/source-sans-pro": "5.0.8"
+    "@fontsource/source-sans-pro": "5.3.1"
   },
   "devDependencies": {
     "postcss-discard-duplicates": "7.0.1",
-    "rollup": "4.12.1",
+    "rollup": "4.70.0",
     "rollup-plugin-postcss": "4.0.2"
   }
 }
