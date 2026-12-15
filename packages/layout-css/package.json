@@ -24,7 +24,7 @@
   "devDependencies": {
     "bootstrap": "v5.3.3",
     "postcss-discard-duplicates": "7.0.1",
-    "rollup": "4.12.1",
+    "rollup": "4.69.2",
     "rollup-plugin-postcss": "4.0.2"
   }
 }
